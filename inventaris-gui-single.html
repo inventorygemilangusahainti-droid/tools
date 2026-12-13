@@ -1,0 +1,896 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Inventaris GUI — Sistem Manajemen Alat Kesehatan</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif; }
+    .custom-scroll::-webkit-scrollbar { width: 6px; height: 6px; }
+    .custom-scroll::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+    @media print {
+      .no-print { display: none !important; }
+      body { background: #fff !important; }
+    }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-800 antialiased">
+
+<!-- ==================== LOGIN VIEW ==================== -->
+<div id="login-view" class="min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-slate-900 via-slate-800 to-emerald-950">
+  <div class="w-full max-w-md bg-white rounded-2xl shadow-2xl overflow-hidden border border-slate-200/60">
+    <div class="bg-slate-900 px-8 py-7 text-center">
+      <div class="w-12 h-12 rounded-xl bg-emerald-500/20 border border-emerald-400/40 text-emerald-400 flex items-center justify-center mx-auto mb-3 font-extrabold text-xl">IG</div>
+      <h1 class="text-white text-xl font-bold tracking-tight">INVENTARIS GUI</h1>
+      <p class="text-slate-400 text-xs mt-1">Sistem Informasi Inventaris Alat Kesehatan (Offline HTML)</p>
+    </div>
+    <form id="login-form" class="p-8 space-y-4">
+      <div id="login-error" class="hidden bg-rose-50 border border-rose-200 text-rose-700 text-xs rounded-lg px-3.5 py-2.5 font-medium"></div>
+      <div>
+        <label class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1.5">Username</label>
+        <input id="login-username" type="text" value="adminjemen" required
+          class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500"
+          placeholder="Masukkan username" />
+      </div>
+      <div>
+        <label class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1.5">Password</label>
+        <input id="login-password" type="password" value="admin123" required
+          class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500"
+          placeholder="Masukkan password" />
+      </div>
+      <button type="submit"
+        class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-sm shadow-sm transition">
+        Masuk ke Control Panel
+      </button>
+      <div class="pt-3 border-t border-slate-100 text-[11px] text-slate-500 space-y-1">
+        <p class="font-semibold text-slate-600">Akun Demo (password: <code class="bg-slate-100 px-1 rounded">admin123</code>):</p>
+        <p>• <code class="bg-slate-100 px-1 rounded">adminjemen</code> (ADMINISTRATOR) &nbsp;• <code class="bg-slate-100 px-1 rounded">fajarkeu</code> (SUPERVISOR) &nbsp;• <code class="bg-slate-100 px-1 rounded">rinagudang</code> (STAFF GUDANG)</p>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- ==================== MAIN APP ==================== -->
+<div id="app-view" class="hidden min-h-screen flex">
+  <!-- Sidebar -->
+  <aside id="sidebar" class="no-print fixed inset-y-0 left-0 z-40 w-64 bg-slate-900 text-slate-300 flex flex-col transition-transform -translate-x-full lg:translate-x-0">
+    <div class="px-5 py-5 border-b border-slate-800 flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-lg bg-emerald-500/20 border border-emerald-400/40 text-emerald-400 flex items-center justify-center font-extrabold text-sm">IG</div>
+        <div>
+          <div class="text-white font-bold text-sm leading-tight">INVENTARIS GUI</div>
+          <div class="text-[10px] text-emerald-400 font-medium tracking-wider">DATABASE LOKAL AKTIF</div>
+        </div>
+      </div>
+      <button id="close-sidebar" class="lg:hidden text-slate-400 hover:text-white text-lg">&times;</button>
+    </div>
+
+    <nav id="sidebar-nav" class="flex-1 overflow-y-auto custom-scroll px-3 py-4 space-y-1 text-xs font-medium"></nav>
+
+    <div class="p-4 border-t border-slate-800 bg-slate-950/50">
+      <div class="flex items-center justify-between gap-2">
+        <div class="min-w-0">
+          <div id="sidebar-user-name" class="text-white font-semibold text-xs truncate">AdminGUI</div>
+          <div id="sidebar-user-role" class="text-[10px] text-emerald-400 font-semibold uppercase tracking-wide truncate">ADMINISTRATOR</div>
+        </div>
+        <button onclick="logout()" title="Keluar"
+          class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-rose-600 text-slate-300 hover:text-white text-[11px] font-semibold transition">
+          Logout
+        </button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Main Content -->
+  <div class="flex-1 lg:pl-64 flex flex-col min-w-0">
+    <header class="no-print sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200 px-4 lg:px-7 py-3.5 flex items-center justify-between gap-4">
+      <div class="flex items-center gap-3 min-w-0">
+        <button id="open-sidebar" class="lg:hidden p-2 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50">&#9776;</button>
+        <div class="min-w-0">
+          <h2 id="page-title" class="text-base lg:text-lg font-bold text-slate-900 truncate">Dashboard Control Panel</h2>
+          <p id="page-subtitle" class="text-[11px] text-slate-500 truncate">Ringkasan stok alat kesehatan, transaksi, dan performa tim</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-2">
+        <button onclick="resetDemoData()" class="px-3 py-1.5 rounded-lg border border-slate-200 hover:bg-slate-50 text-xs font-medium text-slate-600 transition">
+          Reset Data SQL
+        </button>
+        <button onclick="exportBackupJSON()" class="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-medium transition">
+          Export JSON
+        </button>
+      </div>
+    </header>
+
+    <div id="toast-box" class="no-print fixed bottom-5 right-5 z-50 space-y-2 max-w-sm"></div>
+
+    <main id="page-content" class="flex-1 p-4 lg:p-7 max-w-[1440px] w-full mx-auto"></main>
+  </div>
+</div>
+
+<!-- ==================== REUSABLE MODAL ==================== -->
+<div id="modal-backdrop" class="no-print hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-[1px] flex items-center justify-center p-4">
+  <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-lg overflow-hidden">
+    <div class="px-6 py-4 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+      <h3 id="modal-title" class="font-bold text-slate-900 text-sm">Form</h3>
+      <button onclick="closeModal()" class="text-slate-400 hover:text-slate-700 text-xl leading-none">&times;</button>
+    </div>
+    <div id="modal-body" class="p-6 max-h-[78vh] overflow-y-auto custom-scroll"></div>
+  </div>
+</div>
+
+<script>
+const STORAGE_KEY = 'inventaris_gui_wwwbaili_v1';
+const SESSION_KEY = 'inventaris_gui_session_v1';
+
+// Data awal persis dari dump SQL wwwbaili_inventaris.sql
+const SEED_DB = {
+  barang: [
+    { id_barang: 1, kode_barang: 'BRG-001', kode_serial: 'CC-F302', nama_barang: 'Alat Bantu Dengar Seri CC-F302', kategori: 'Alat Bantu Dengar', model: 'Model BTE Digital', stok: 24, satuan: 'Unit', harga_satuan: 1450000 },
+    { id_barang: 2, kode_barang: 'BRG-002', kode_serial: 'CC-F306', nama_barang: 'Alat Bantu Dengar Seri CC-F306', kategori: 'Alat Bantu Dengar', model: 'Model BTE Digital', stok: 18, satuan: 'Unit', harga_satuan: 1550000 },
+    { id_barang: 3, kode_barang: 'BRG-003', kode_serial: 'CC-F307', nama_barang: 'Alat Bantu Dengar Seri CC-F307', kategori: 'Alat Bantu Dengar', model: 'Model BTE Digital', stok: 15, satuan: 'Unit', harga_satuan: 1620000 },
+    { id_barang: 4, kode_barang: 'BRG-004', kode_serial: 'CC-F331', nama_barang: 'Alat Bantu Dengar Seri CC-F331', kategori: 'Alat Bantu Dengar', model: 'Model ITE Mini', stok: 12, satuan: 'Unit', harga_satuan: 1850000 },
+    { id_barang: 5, kode_barang: 'BRG-005', kode_serial: 'CC-F332', nama_barang: 'Alat Bantu Dengar Seri CC-F332', kategori: 'Alat Bantu Dengar', model: 'Model ITE Mini', stok: 20, satuan: 'Unit', harga_satuan: 1900000 },
+    { id_barang: 6, kode_barang: 'BRG-006', kode_serial: 'CC-F335', nama_barang: 'Alat Bantu Dengar Seri CC-F335', kategori: 'Alat Bantu Dengar', model: 'Model ITE Mini', stok: 10, satuan: 'Unit', harga_satuan: 2100000 },
+    { id_barang: 7, kode_barang: 'BRG-007', kode_serial: 'CC-F337', nama_barang: 'Alat Bantu Dengar Seri CC-F337', kategori: 'Alat Bantu Dengar', model: 'Model ITE Mini', stok: 14, satuan: 'Unit', harga_satuan: 2250000 },
+    { id_barang: 8, kode_barang: 'BRG-008', kode_serial: 'CZ-R06', nama_barang: 'Alat Bantu Dengar Seri CZ-R06', kategori: 'Alat Bantu Dengar', model: 'Model Rechargeable', stok: 16, satuan: 'Unit', harga_satuan: 2450000 },
+    { id_barang: 9, kode_barang: 'BRG-009', kode_serial: 'CC-B350A', nama_barang: 'Alat Bantu Dengar Seri CC-B350A', kategori: 'Alat Bantu Dengar', model: 'Model Rechargeable', stok: 9, satuan: 'Unit', harga_satuan: 2600000 },
+    { id_barang: 10, kode_barang: 'BRG-010', kode_serial: 'CZ-B501', nama_barang: 'Alat Bantu Dengar Seri CZ-B501', kategori: 'Alat Bantu Dengar', model: 'Model Rechargeable', stok: 11, satuan: 'Unit', harga_satuan: 2750000 },
+    { id_barang: 11, kode_barang: 'BRG-011', kode_serial: 'CC-S602', nama_barang: 'Monitor Tekanan Darah Elektronik CC-S602', kategori: 'Monitor Tekanan Darah Elektronik', model: 'Tensimeter Lengan Atas', stok: 25, satuan: 'Unit', harga_satuan: 450000 },
+    { id_barang: 12, kode_barang: 'BRG-012', kode_serial: 'CC-S691L', nama_barang: 'Monitor Tekanan Darah Elektronik CC-S691L', kategori: 'Monitor Tekanan Darah Elektronik', model: 'Tensimeter Lengan Atas', stok: 22, satuan: 'Unit', harga_satuan: 485000 },
+    { id_barang: 13, kode_barang: 'BRG-013', kode_serial: 'CC-S692L', nama_barang: 'Monitor Tekanan Darah Elektronik CC-S692L', kategori: 'Monitor Tekanan Darah Elektronik', model: 'Tensimeter Lengan Atas', stok: 19, satuan: 'Unit', harga_satuan: 510000 },
+    { id_barang: 14, kode_barang: 'BRG-014', kode_serial: 'CC-S693L', nama_barang: 'Monitor Tekanan Darah Elektronik CC-S693L', kategori: 'Monitor Tekanan Darah Elektronik', model: 'Tensimeter Lengan Atas', stok: 14, satuan: 'Unit', harga_satuan: 530000 },
+    { id_barang: 15, kode_barang: 'BRG-015', kode_serial: 'CC-603', nama_barang: 'Monitor Tekanan Darah Elektronik CC-603', kategori: 'Monitor Tekanan Darah Elektronik', model: 'Tensimeter Lengan Atas', stok: 17, satuan: 'Unit', harga_satuan: 420000 },
+    { id_barang: 16, kode_barang: 'BRG-016', kode_serial: 'CP-S217', nama_barang: 'Monitor Tekanan Darah Elektronik CP-S217', kategori: 'Monitor Tekanan Darah Elektronik', model: 'Tensimeter Pergelangan', stok: 13, satuan: 'Unit', harga_satuan: 395000 },
+    { id_barang: 17, kode_barang: 'BRG-017', kode_serial: 'CC-B606', nama_barang: 'Monitor Tekanan Darah Elektronik CC-B606', kategori: 'Monitor Tekanan Darah Elektronik', model: 'Tensimeter Pergelangan', stok: 11, satuan: 'Unit', harga_satuan: 465000 },
+    { id_barang: 18, kode_barang: 'BRG-018', kode_serial: 'CC-B607', nama_barang: 'Monitor Tekanan Darah Elektronik CC-B607', kategori: 'Monitor Tekanan Darah Elektronik', model: 'Tensimeter Pergelangan', stok: 15, satuan: 'Unit', harga_satuan: 475000 },
+    { id_barang: 19, kode_barang: 'BRG-019', kode_serial: 'BP-01', nama_barang: 'Monitor Tekanan Darah Elektronik BP-01', kategori: 'Monitor Tekanan Darah Elektronik', model: 'Tensimeter Lengan Atas', stok: 30, satuan: 'Unit', harga_satuan: 350000 },
+    { id_barang: 20, kode_barang: 'BRG-020', kode_serial: 'BP-02', nama_barang: 'Monitor Tekanan Darah Elektronik BP-02', kategori: 'Monitor Tekanan Darah Elektronik', model: 'Tensimeter Lengan Atas', stok: 28, satuan: 'Unit', harga_satuan: 375000 },
+    { id_barang: 21, kode_barang: 'BRG-021', kode_serial: 'BP-03', nama_barang: 'Monitor Tekanan Darah Elektronik BP-03', kategori: 'Monitor Tekanan Darah Elektronik', model: 'Tensimeter Lengan Atas', stok: 21, satuan: 'Unit', harga_satuan: 410000 },
+    { id_barang: 22, kode_barang: 'BRG-022', kode_serial: 'BP-04', nama_barang: 'Monitor Tekanan Darah Elektronik BP-04', kategori: 'Monitor Tekanan Darah Elektronik', model: 'Tensimeter Lengan Atas', stok: 16, satuan: 'Unit', harga_satuan: 440000 },
+    { id_barang: 23, kode_barang: 'BRG-023', kode_serial: 'BP-05', nama_barang: 'Monitor Tekanan Darah Elektronik BP-05', kategori: 'Monitor Tekanan Darah Elektronik', model: 'Tensimeter Lengan Atas', stok: 19, satuan: 'Unit', harga_satuan: 495000 }
+  ],
+  barang_masuk: [
+    { id_masuk: 1, kode_transaksi: 'BM-2026-001', tanggal: '2026-11-20', distributor: 'PT. Medika Utama', kode_serial: 'CC-F302', qty: 100, keterangan: 'Batch Import Awal' },
+    { id_masuk: 2, kode_transaksi: 'BM-2026-002', tanggal: '2026-11-25', distributor: 'PT. Prima Husada', kode_serial: 'BP-01', qty: 86, keterangan: 'Restock Gudang Utama' },
+    { id_masuk: 3, kode_transaksi: 'BM-2026-003', tanggal: '2026-12-01', distributor: 'CV. Sehat Sentosa', kode_serial: 'CC-F307', qty: 50, keterangan: 'Pengadaan Bulanan' },
+    { id_masuk: 4, kode_transaksi: 'BM-2026-004', tanggal: '2026-12-04', distributor: 'PT. Alkes Nusantara', kode_serial: 'CC-S602', qty: 50, keterangan: 'Tambahan Stok Seri S602' }
+  ],
+  barang_keluar: [
+    { id_keluar: 1, kode_transaksi: 'BK-2026-001', tanggal: '2026-12-05', tujuan: 'Penjualan RS Siloam Semanggi', kode_serial: 'CC-F302', qty: 1, pic: 'Andi Pratama' },
+    { id_keluar: 2, kode_transaksi: 'BK-2026-002', tanggal: '2026-12-05', tujuan: 'Penjualan Klinik Sehat Sentosa', kode_serial: 'CC-S602', qty: 1, pic: 'Budi Santoso' }
+  ],
+  distributor: [
+    { id_distributor: 1, kode_distributor: 'SUP-01', nama_distributor: 'PT. Medika Utama', kontak_pic: 'Bpk. Hendra Wijaya', telepon: '021-5543210', email: 'sales@medikautama.co.id', alamat: 'Jl. Daan Mogot Km. 12, Jakarta Barat' },
+    { id_distributor: 2, kode_distributor: 'SUP-02', nama_distributor: 'CV. Sehat Sentosa', kontak_pic: 'Ibu Ratna Sari', telepon: '021-8876543', email: 'order@sehatsentosa.id', alamat: 'Kawasan Industri Jababeka II, Bekasi' },
+    { id_distributor: 3, kode_distributor: 'SUP-03', nama_distributor: 'PT. Alkes Nusantara', kontak_pic: 'Bpk. Rudi Hartono', telepon: '021-4432198', email: 'info@alkesnusantara.com', alamat: 'Jl. Pramuka Raya No. 45, Jakarta Timur' },
+    { id_distributor: 4, kode_distributor: 'SUP-04', nama_distributor: 'PT. Global Diagnostik', kontak_pic: 'Ibu Siska Amelia', telepon: '021-7765412', email: 'cs@globaldiagnostik.co.id', alamat: 'BSD Technopark Blok C, Tangerang Selatan' },
+    { id_distributor: 5, kode_distributor: 'SUP-05', nama_distributor: 'PT. Prima Husada', kontak_pic: 'Bpk. Agus Salim', telepon: '021-6654321', email: 'supply@primahusada.co.id', alamat: 'Jl. Gunung Sahari No. 88, Jakarta Pusat' }
+  ],
+  peminjaman: [
+    { id_pinjam: 1, kode_pinjam: 'PJM-001', tanggal_pinjam: '2026-11-28', tanggal_kembali: '2026-12-02', peminjam: 'dr. Hendra (RS Harapan Kita)', kode_serial: 'CZ-R06', status: 'Dikembalikan' },
+    { id_pinjam: 2, kode_pinjam: 'PJM-002', tanggal_pinjam: '2026-12-03', tanggal_kembali: null, peminjam: 'Klinik Utama Medika', kode_serial: 'CC-B606', status: 'Belum Dikembalikan' }
+  ],
+  penjualan: [
+    { id_penjualan: 1, no_faktur: 'TRX-PJ-001', tanggal: '2026-12-05', nama_sales: 'Andi Pratama', pelanggan: 'RS Siloam Semanggi', kode_serial: 'CC-F302', qty: 2, harga_satuan: 1450000, total_bayar: 2900000, status: 'Lunas' },
+    { id_penjualan: 2, no_faktur: 'TRX-PJ-002', tanggal: '2026-12-05', nama_sales: 'Budi Santoso', pelanggan: 'Klinik Sehat Sentosa', kode_serial: 'CC-S602', qty: 3, harga_satuan: 450000, total_bayar: 1350000, status: 'Lunas' }
+  ],
+  sales: [
+    { id_sales: 1, kode_sales: 'SLS-01', nama_sales: 'Andi Pratama', area_pemasaran: 'Jakarta Pusat & Utara', telepon: '0812-3456-7890', target_bulanan: 50000000, realisasi_penjualan: 38500000, status: 'Aktif' },
+    { id_sales: 2, kode_sales: 'SLS-02', nama_sales: 'Budi Santoso', area_pemasaran: 'Jakarta Selatan & Depok', telepon: '0813-9876-5432', target_bulanan: 45000000, realisasi_penjualan: 41200000, status: 'Aktif' },
+    { id_sales: 3, kode_sales: 'SLS-03', nama_sales: 'Citra Lestari', area_pemasaran: 'Tangerang & Banten', telepon: '0857-1122-3344', target_bulanan: 40000000, realisasi_penjualan: 29800000, status: 'Aktif' },
+    { id_sales: 4, kode_sales: 'SLS-04', nama_sales: 'Dedi Kurniawan', area_pemasaran: 'Bekasi & Cikarang', telepon: '0819-5566-7788', target_bulanan: 45000000, realisasi_penjualan: 33400000, status: 'Aktif' }
+  ],
+  roles: [
+    { id_role: 1, kode_role: 'ROL-01', nama_role: 'ADMINISTRATOR', warna_badge: 'emerald', deskripsi: 'Akses penuh ke seluruh modul inventaris, transaksi, pengaturan pengguna & hak akses.' },
+    { id_role: 2, kode_role: 'ROL-02', nama_role: 'SUPERVISOR', warna_badge: 'blue', deskripsi: 'Monitoring stok, validasi penjualan, performa sales, dan laporan stok opname.' },
+    { id_role: 3, kode_role: 'ROL-03', nama_role: 'STAFF GUDANG', warna_badge: 'amber', deskripsi: 'Pengelolaan stok barang, pencatatan barang masuk/keluar, dan peminjaman unit demo.' }
+  ],
+  role_permissions: [
+    { id_permission: 1, nama_role: 'ADMINISTRATOR', nama_modul: 'Dashboard Control Panel', kategori_modul: 'Dashboard', is_allowed: 1 },
+    { id_permission: 2, nama_role: 'SUPERVISOR', nama_modul: 'Dashboard Control Panel', kategori_modul: 'Dashboard', is_allowed: 1 },
+    { id_permission: 3, nama_role: 'STAFF GUDANG', nama_modul: 'Dashboard Control Panel', kategori_modul: 'Dashboard', is_allowed: 1 },
+    { id_permission: 4, nama_role: 'ADMINISTRATOR', nama_modul: 'Stok Barang', kategori_modul: 'Master Data', is_allowed: 1 },
+    { id_permission: 5, nama_role: 'SUPERVISOR', nama_modul: 'Stok Barang', kategori_modul: 'Master Data', is_allowed: 1 },
+    { id_permission: 6, nama_role: 'STAFF GUDANG', nama_modul: 'Stok Barang', kategori_modul: 'Master Data', is_allowed: 1 },
+    { id_permission: 7, nama_role: 'ADMINISTRATOR', nama_modul: 'Pengaturan Pengguna & Hak Akses Role', kategori_modul: 'Sistem', is_allowed: 1 },
+    { id_permission: 8, nama_role: 'SUPERVISOR', nama_modul: 'Pengaturan Pengguna & Hak Akses Role', kategori_modul: 'Sistem', is_allowed: 0 },
+    { id_permission: 9, nama_role: 'STAFF GUDANG', nama_modul: 'Pengaturan Pengguna & Hak Akses Role', kategori_modul: 'Sistem', is_allowed: 0 }
+  ],
+  users: [
+    { id_user: 1, kode_user: 'USR-01', nama_lengkap: 'AdminGUI', username: 'adminjemen', level_akses: 'ADMINISTRATOR', status: 'Aktif', aktivitas_terakhir: 'Hari ini, 05:10 WIB' },
+    { id_user: 2, kode_user: 'USR-02', nama_lengkap: 'Rina Gudang', username: 'rinagudang', level_akses: 'STAFF GUDANG', status: 'Aktif', aktivitas_terakhir: 'Kemarin, 16:45 WIB' },
+    { id_user: 3, kode_user: 'USR-03', nama_lengkap: 'Fajar Keuangan', username: 'fajarkeu', level_akses: 'SUPERVISOR', status: 'Aktif', aktivitas_terakhir: '03 Des 2026, 09:20 WIB' }
+  ]
+};
+
+function loadDB() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) return JSON.parse(raw);
+  } catch (e) {}
+  return JSON.parse(JSON.stringify(SEED_DB));
+}
+let db = loadDB();
+function saveDB() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
+}
+function resetDemoData() {
+  if (!confirm('Kembalikan seluruh data ke isi awal file wwwbaili_inventaris.sql?')) return;
+  db = JSON.parse(JSON.stringify(SEED_DB));
+  saveDB();
+  renderPage();
+  toast('Data berhasil direset sesuai dump SQL awal.');
+}
+function exportBackupJSON() {
+  const blob = new Blob([JSON.stringify(db, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'wwwbaili_inventaris_backup.json';
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+const rp = n => 'Rp ' + Number(n || 0).toLocaleString('id-ID');
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+
+function toast(msg, type = 'emerald') {
+  const box = document.getElementById('toast-box');
+  const el = document.createElement('div');
+  const color = type === 'rose' ? 'bg-rose-600' : 'bg-emerald-600';
+  el.className = `${color} text-white text-xs font-medium px-4 py-2.5 rounded-xl shadow-lg`;
+  el.textContent = msg;
+  box.appendChild(el);
+  setTimeout(() => el.remove(), 3200);
+}
+
+function openModal(title, html) {
+  document.getElementById('modal-title').textContent = title;
+  document.getElementById('modal-body').innerHTML = html;
+  document.getElementById('modal-backdrop').classList.remove('hidden');
+}
+function closeModal() {
+  document.getElementById('modal-backdrop').classList.add('hidden');
+}
+
+const MENU = [
+  { id: 'dashboard', label: 'Dashboard Control Panel', group: 'UTAMA', sub: 'Ringkasan stok alat kesehatan, transaksi, dan performa tim' },
+  { id: 'stok-barang', label: 'Stok Barang', group: 'MASTER DATA', sub: 'Daftar unit alat bantu dengar & monitor tekanan darah' },
+  { id: 'distributor', label: 'Distributor', group: 'MASTER DATA', sub: 'Data pemasok resmi alat kesehatan' },
+  { id: 'sales', label: 'Tim Sales', group: 'MASTER DATA', sub: 'Target bulanan dan realisasi tim penjualan' },
+  { id: 'penjualan', label: 'Penjualan', group: 'TRANSAKSI', sub: 'Faktur penjualan unit ke rumah sakit & klinik' },
+  { id: 'barang-masuk', label: 'Barang Masuk', group: 'TRANSAKSI', sub: 'Riwayat penerimaan stok dari distributor' },
+  { id: 'barang-keluar', label: 'Barang Keluar', group: 'TRANSAKSI', sub: 'Riwayat pengeluaran barang gudang' },
+  { id: 'peminjaman', label: 'Peminjaman Unit', group: 'TRANSAKSI', sub: 'Pelacakan unit demo di rumah sakit/klinik' },
+  { id: 'laporan', label: 'Laporan & Opname', group: 'LAPORAN', sub: 'Rekap nilai aset stok siap cetak' },
+  { id: 'pengaturan', label: 'Pengguna & Role', group: 'SISTEM', sub: 'Manajemen akun, role akses, dan matriks izin modul' }
+];
+
+let activePage = 'dashboard';
+let activeChart = null;
+let stokSearch = '';
+let stokKat = '';
+
+function getSession() {
+  try {
+    const s = localStorage.getItem(SESSION_KEY);
+    return s ? JSON.parse(s) : null;
+  } catch (e) { return null; }
+}
+function setSession(user) {
+  if (user) localStorage.setItem(SESSION_KEY, JSON.stringify(user));
+  else localStorage.removeItem(SESSION_KEY);
+}
+function logout() {
+  setSession(null);
+  boot();
+}
+
+document.getElementById('login-form').addEventListener('submit', e => {
+  e.preventDefault();
+  const u = document.getElementById('login-username').value.trim();
+  const p = document.getElementById('login-password').value;
+  const err = document.getElementById('login-error');
+  const found = db.users.find(x => x.username.toLowerCase() === u.toLowerCase());
+  if (!found || found.status !== 'Aktif') {
+    err.textContent = 'Username tidak ditemukan atau akun sedang Nonaktif.';
+    err.classList.remove('hidden');
+    return;
+  }
+  if (p !== 'admin123') {
+    err.textContent = 'Password salah. Gunakan password demo: admin123';
+    err.classList.remove('hidden');
+    return;
+  }
+  err.classList.add('hidden');
+  setSession(found);
+  boot();
+});
+
+document.getElementById('open-sidebar').onclick = () => document.getElementById('sidebar').classList.remove('-translate-x-full');
+document.getElementById('close-sidebar').onclick = () => document.getElementById('sidebar').classList.add('-translate-x-full');
+
+function renderSidebar() {
+  const nav = document.getElementById('sidebar-nav');
+  let html = '';
+  let lastGroup = '';
+  for (const m of MENU) {
+    if (m.group !== lastGroup) {
+      html += `<div class="px-3 pt-3 pb-1 text-[10px] font-bold tracking-wider text-slate-500">${m.group}</div>`;
+      lastGroup = m.group;
+    }
+    const active = activePage === m.id;
+    html += `<button onclick="navigate('${m.id}')" class="w-full text-left px-3 py-2.5 rounded-xl flex items-center justify-between transition ${active ? 'bg-emerald-600 text-white font-semibold shadow-sm' : 'text-slate-300 hover:bg-slate-800 hover:text-white'}">
+      <span>${m.label}</span>
+    </button>`;
+  }
+  nav.innerHTML = html;
+}
+
+function navigate(page) {
+  activePage = page;
+  document.getElementById('sidebar').classList.add('-translate-x-full');
+  renderSidebar();
+  renderPage();
+}
+
+function badgeStatus(st) {
+  if (st === 'Aktif' || st === 'Lunas' || st === 'Dikembalikan') {
+    return `<span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-100 text-emerald-700">${esc(st)}</span>`;
+  }
+  return `<span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-100 text-amber-700">${esc(st)}</span>`;
+}
+
+function renderPage() {
+  const meta = MENU.find(m => m.id === activePage) || MENU[0];
+  document.getElementById('page-title').textContent = meta.label;
+  document.getElementById('page-subtitle').textContent = meta.sub;
+  const el = document.getElementById('page-content');
+  if (activeChart) { activeChart.destroy(); activeChart = null; }
+
+  if (activePage === 'dashboard') renderDashboard(el);
+  else if (activePage === 'stok-barang') renderStok(el);
+  else if (activePage === 'distributor') renderDistributor(el);
+  else if (activePage === 'sales') renderSales(el);
+  else if (activePage === 'penjualan') renderPenjualan(el);
+  else if (activePage === 'barang-masuk') renderMasuk(el);
+  else if (activePage === 'barang-keluar') renderKeluar(el);
+  else if (activePage === 'peminjaman') renderPeminjaman(el);
+  else if (activePage === 'laporan') renderLaporan(el);
+  else if (activePage === 'pengaturan') renderPengaturan(el);
+}
+
+function renderDashboard(el) {
+  const totalUnit = db.barang.reduce((a, b) => a + Number(b.stok), 0);
+  const totalNilai = db.barang.reduce((a, b) => a + Number(b.stok) * Number(b.harga_satuan), 0);
+  const totalSales = db.sales.reduce((a, b) => a + Number(b.realisasi_penjualan), 0);
+  const belumKembali = db.peminjaman.filter(p => p.status !== 'Dikembalikan').length;
+
+  el.innerHTML = `
+    <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 mb-6">
+      <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-xs">
+        <div class="text-xs font-medium text-slate-500">Total SKU / Total Unit</div>
+        <div class="text-2xl font-extrabold text-slate-900 mt-1">${db.barang.length} SKU <span class="text-sm font-semibold text-emerald-600">(${totalUnit} Unit)</span></div>
+      </div>
+      <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-xs">
+        <div class="text-xs font-medium text-slate-500">Nilai Aset Persediaan</div>
+        <div class="text-2xl font-extrabold text-slate-900 mt-1">${rp(totalNilai)}</div>
+      </div>
+      <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-xs">
+        <div class="text-xs font-medium text-slate-500">Realisasi Tim Sales</div>
+        <div class="text-2xl font-extrabold text-blue-700 mt-1">${rp(totalSales)}</div>
+      </div>
+      <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-xs">
+        <div class="text-xs font-medium text-slate-500">Unit Demo Dipinjam</div>
+        <div class="text-2xl font-extrabold text-amber-600 mt-1">${belumKembali} Aktif</div>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+      <div class="lg:col-span-2 bg-white rounded-2xl p-5 border border-slate-200">
+        <h3 class="font-bold text-slate-900 text-sm mb-3">Distribusi Stok per Seri Produk</h3>
+        <div class="h-72"><canvas id="stokChart"></canvas></div>
+      </div>
+      <div class="bg-white rounded-2xl p-5 border border-slate-200">
+        <h3 class="font-bold text-slate-900 text-sm mb-3">Stok Menipis (&le; 12 Unit)</h3>
+        <div class="space-y-2.5">
+          ${db.barang.filter(b => b.stok <= 12).map(b => `
+            <div class="flex items-center justify-between p-2.5 rounded-xl bg-amber-50/70 border border-amber-200/70">
+              <div class="min-w-0 pr-2">
+                <div class="text-xs font-bold text-slate-800 truncate">${esc(b.kode_serial)}</div>
+                <div class="text-[11px] text-slate-500 truncate">${esc(b.model)}</div>
+              </div>
+              <span class="shrink-0 px-2.5 py-1 rounded-lg bg-amber-200/80 text-amber-900 font-bold text-xs">${b.stok} ${esc(b.satuan)}</span>
+            </div>
+          `).join('')}
+        </div>
+      </div>
+    </div>
+  `;
+
+  activeChart = new Chart(document.getElementById('stokChart'), {
+    type: 'bar',
+    data: {
+      labels: db.barang.map(b => b.kode_serial),
+      datasets: [{
+        label: 'Stok (Unit)',
+        data: db.barang.map(b => b.stok),
+        backgroundColor: db.barang.map(b => b.kategori === 'Alat Bantu Dengar' ? '#059669' : '#2563eb'),
+        borderRadius: 6
+      }]
+    },
+    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }
+  });
+}
+
+function renderStok(el) {
+  const kats = [...new Set(db.barang.map(b => b.kategori))];
+  const filtered = db.barang.filter(b => {
+    const q = stokSearch.toLowerCase();
+    const okQ = !q || b.kode_serial.toLowerCase().includes(q) || b.nama_barang.toLowerCase().includes(q) || b.model.toLowerCase().includes(q);
+    const okK = !stokKat || b.kategori === stokKat;
+    return okQ && okK;
+  });
+
+  el.innerHTML = `
+    <div class="bg-white rounded-2xl border border-slate-200 overflow-hidden">
+      <div class="p-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-2 flex-1">
+          <input id="stok-q" value="${esc(stokSearch)}" placeholder="Cari serial / nama / model..."
+            class="px-3.5 py-2 text-xs rounded-xl border border-slate-300 w-64 focus:ring-2 focus:ring-emerald-500 focus:outline-none" />
+          <select id="stok-k" class="px-3 py-2 text-xs rounded-xl border border-slate-300">
+            <option value="">Semua Kategori</option>
+            ${kats.map(k => `<option value="${esc(k)}" ${stokKat === k ? 'selected' : ''}>${esc(k)}</option>`).join('')}
+          </select>
+        </div>
+        <button onclick="openProductModal()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold">+ Tambah Barang</button>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse text-xs">
+          <thead>
+            <tr class="bg-slate-50 text-slate-500 uppercase tracking-wider text-[11px] border-b border-slate-200">
+              <th class="px-4 py-3">Kode</th>
+              <th class="px-4 py-3">Serial</th>
+              <th class="px-4 py-3">Nama Barang</th>
+              <th class="px-4 py-3">Kategori</th>
+              <th class="px-4 py-3">Model</th>
+              <th class="px-4 py-3 text-right">Stok</th>
+              <th class="px-4 py-3 text-right">Harga Satuan</th>
+              <th class="px-4 py-3 text-center">Aksi</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100">
+            ${filtered.map(b => `
+              <tr class="hover:bg-slate-50/80">
+                <td class="px-4 py-3 font-mono text-slate-500">${esc(b.kode_barang)}</td>
+                <td class="px-4 py-3 font-bold text-slate-900">${esc(b.kode_serial)}</td>
+                <td class="px-4 py-3">${esc(b.nama_barang)}</td>
+                <td class="px-4 py-3"><span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 text-[11px]">${esc(b.kategori)}</span></td>
+                <td class="px-4 py-3 text-slate-600">${esc(b.model)}</td>
+                <td class="px-4 py-3 text-right font-bold ${b.stok <= 12 ? 'text-amber-600' : 'text-emerald-700'}">${b.stok} ${esc(b.satuan)}</td>
+                <td class="px-4 py-3 text-right font-medium">${rp(b.harga_satuan)}</td>
+                <td class="px-4 py-3 text-center space-x-1 whitespace-nowrap">
+                  <button onclick="openProductModal('${esc(b.kode_serial)}')" class="px-2.5 py-1 rounded-lg bg-blue-50 text-blue-700 hover:bg-blue-100 font-semibold">Edit</button>
+                  <button onclick="deleteProduct('${esc(b.kode_serial)}')" class="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-700 hover:bg-rose-100 font-semibold">Hapus</button>
+                </td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  `;
+  document.getElementById('stok-q').oninput = e => { stokSearch = e.target.value; renderStok(el); };
+  document.getElementById('stok-k').onchange = e => { stokKat = e.target.value; renderStok(el); };
+}
+
+function openProductModal(serial = null) {
+  const item = serial ? db.barang.find(b => b.kode_serial === serial) : null;
+  openModal(item ? `Edit Barang (${item.kode_serial})` : 'Tambah Barang Baru', `
+    <form id="prod-form" class="space-y-3 text-xs">
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label class="font-semibold text-slate-600 block mb-1">Kode Serial</label>
+          <input name="kode_serial" required value="${esc(item?.kode_serial || '')}" class="w-full px-3 py-2 border rounded-xl" />
+        </div>
+        <div>
+          <label class="font-semibold text-slate-600 block mb-1">Model</label>
+          <input name="model" required value="${esc(item?.model || 'Model BTE Digital')}" class="w-full px-3 py-2 border rounded-xl" />
+        </div>
+      </div>
+      <div>
+        <label class="font-semibold text-slate-600 block mb-1">Nama Barang</label>
+        <input name="nama_barang" required value="${esc(item?.nama_barang || '')}" class="w-full px-3 py-2 border rounded-xl" />
+      </div>
+      <div>
+        <label class="font-semibold text-slate-600 block mb-1">Kategori</label>
+        <select name="kategori" class="w-full px-3 py-2 border rounded-xl">
+          <option ${item?.kategori === 'Alat Bantu Dengar' ? 'selected' : ''}>Alat Bantu Dengar</option>
+          <option ${item?.kategori === 'Monitor Tekanan Darah Elektronik' ? 'selected' : ''}>Monitor Tekanan Darah Elektronik</option>
+        </select>
+      </div>
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label class="font-semibold text-slate-600 block mb-1">Stok (Unit)</label>
+          <input name="stok" type="number" min="0" required value="${item?.stok ?? 0}" class="w-full px-3 py-2 border rounded-xl" />
+        </div>
+        <div>
+          <label class="font-semibold text-slate-600 block mb-1">Harga Satuan (Rp)</label>
+          <input name="harga_satuan" type="number" min="0" required value="${item?.harga_satuan ?? 0}" class="w-full px-3 py-2 border rounded-xl" />
+        </div>
+      </div>
+      <div class="pt-2 flex justify-end gap-2">
+        <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl border">Batal</button>
+        <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-600 text-white font-semibold">Simpan</button>
+      </div>
+    </form>
+  `);
+  document.getElementById('prod-form').onsubmit = e => {
+    e.preventDefault();
+    const fd = new FormData(e.target);
+    const data = {
+      kode_serial: fd.get('kode_serial').trim().toUpperCase(),
+      nama_barang: fd.get('nama_barang').trim(),
+      kategori: fd.get('kategori'),
+      model: fd.get('model').trim(),
+      stok: Math.max(0, Number(fd.get('stok'))),
+      satuan: 'Unit',
+      harga_satuan: Math.max(0, Number(fd.get('harga_satuan')))
+    };
+    if (item) {
+      Object.assign(item, data);
+      toast(`Barang ${item.kode_serial} diperbarui.`);
+    } else {
+      const nextNum = String(db.barang.length + 1).padStart(3, '0');
+      db.barang.push({ id_barang: Date.now(), kode_barang: `BRG-${nextNum}`, ...data });
+      toast(`Barang ${data.kode_serial} ditambahkan.`);
+    }
+    saveDB();
+    closeModal();
+    renderPage();
+  };
+}
+function deleteProduct(serial) {
+  if (!confirm(`Hapus barang ${serial}?`)) return;
+  db.barang = db.barang.filter(b => b.kode_serial !== serial);
+  saveDB();
+  renderPage();
+  toast(`Barang ${serial} dihapus.`);
+}
+
+function renderDistributor(el) {
+  el.innerHTML = `
+    <div class="bg-white rounded-2xl border border-slate-200 overflow-hidden">
+      <div class="p-4 border-b border-slate-200 flex justify-between items-center">
+        <span class="text-xs font-semibold text-slate-600">${db.distributor.length} Distributor Terdaftar</span>
+        <button onclick="openDistributorModal()" class="px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-semibold">+ Tambah Distributor</button>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="w-full text-left text-xs">
+          <thead class="bg-slate-50 text-slate-500 uppercase text-[11px] border-b">
+            <tr><th class="px-4 py-3">Kode</th><th class="px-4 py-3">Nama Distributor</th><th class="px-4 py-3">PIC</th><th class="px-4 py-3">Telepon / Email</th><th class="px-4 py-3">Alamat</th><th class="px-4 py-3 text-center">Aksi</th></tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100">
+            ${db.distributor.map(d => `
+              <tr class="hover:bg-slate-50">
+                <td class="px-4 py-3 font-mono text-slate-500">${esc(d.kode_distributor)}</td>
+                <td class="px-4 py-3 font-bold text-slate-900">${esc(d.nama_distributor)}</td>
+                <td class="px-4 py-3">${esc(d.kontak_pic)}</td>
+                <td class="px-4 py-3"><div>${esc(d.telepon)}</div><div class="text-slate-400 text-[11px]">${esc(d.email)}</div></td>
+                <td class="px-4 py-3 text-slate-600">${esc(d.alamat)}</td>
+                <td class="px-4 py-3 text-center space-x-1 whitespace-nowrap">
+                  <button onclick="openDistributorModal('${esc(d.kode_distributor)}')" class="px-2.5 py-1 rounded-lg bg-blue-50 text-blue-700 font-semibold">Edit</button>
+                  <button onclick="deleteDistributor('${esc(d.kode_distributor)}')" class="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-700 font-semibold">Hapus</button>
+                </td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  `;
+}
+function openDistributorModal(kode = null) {
+  const d = kode ? db.distributor.find(x => x.kode_distributor === kode) : null;
+  openModal(d ? `Edit ${d.kode_distributor}` : 'Tambah Distributor', `
+    <form id="sup-form" class="space-y-3 text-xs">
+      <input name="nama_distributor" required placeholder="Nama Distributor" value="${esc(d?.nama_distributor || '')}" class="w-full px-3 py-2 border rounded-xl" />
+      <input name="kontak_pic" required placeholder="Nama Kontak PIC" value="${esc(d?.kontak_pic || '')}" class="w-full px-3 py-2 border rounded-xl" />
+      <div class="grid grid-cols-2 gap-3">
+        <input name="telepon" required placeholder="Telepon" value="${esc(d?.telepon || '')}" class="w-full px-3 py-2 border rounded-xl" />
+        <input name="email" type="email" required placeholder="Email" value="${esc(d?.email || '')}" class="w-full px-3 py-2 border rounded-xl" />
+      </div>
+      <textarea name="alamat" required placeholder="Alamat lengkap" class="w-full px-3 py-2 border rounded-xl">${esc(d?.alamat || '')}</textarea>
+      <div class="flex justify-end gap-2">
+        <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl border">Batal</button>
+        <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-600 text-white font-semibold">Simpan</button>
+      </div>
+    </form>
+  `);
+  document.getElementById('sup-form').onsubmit = e => {
+    e.preventDefault();
+    const fd = Object.fromEntries(new FormData(e.target).entries());
+    if (d) Object.assign(d, fd);
+    else db.distributor.push({ id_distributor: Date.now(), kode_distributor: `SUP-${String(db.distributor.length + 1).padStart(2, '0')}`, ...fd });
+    saveDB(); closeModal(); renderPage(); toast('Data distributor disimpan.');
+  };
+}
+function deleteDistributor(kode) {
+  if (!confirm(`Hapus distributor ${kode}?`)) return;
+  db.distributor = db.distributor.filter(d => d.kode_distributor !== kode);
+  saveDB(); renderPage(); toast('Distributor dihapus.');
+}
+
+function renderSales(el) {
+  el.innerHTML = `
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+      ${db.sales.map(s => {
+        const pct = Math.min(100, Math.round((s.realisasi_penjualan / s.target_bulanan) * 100));
+        return `
+          <div class="bg-white rounded-2xl p-5 border border-slate-200">
+            <div class="flex items-start justify-between">
+              <div>
+                <div class="text-[11px] font-mono text-slate-400">${esc(s.kode_sales)}</div>
+                <h3 class="font-bold text-slate-900 text-sm">${esc(s.nama_sales)}</h3>
+                <p class="text-xs text-slate-500">${esc(s.area_pemasaran)} • ${esc(s.telepon)}</p>
+              </div>
+              ${badgeStatus(s.status)}
+            </div>
+            <div class="mt-4 flex justify-between text-xs">
+              <span class="text-slate-500">Realisasi: <strong class="text-slate-900">${rp(s.realisasi_penjualan)}</strong></span>
+              <span class="font-bold text-emerald-700">${pct}%</span>
+            </div>
+            <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden mt-1.5">
+              <div class="h-full bg-emerald-500 rounded-full" style="width:${pct}%"></div>
+            </div>
+            <div class="text-[11px] text-slate-400 mt-1">Target bulanan: ${rp(s.target_bulanan)}</div>
+          </div>
+        `;
+      }).join('')}
+    </div>
+  `;
+}
+
+function renderPenjualan(el) {
+  el.innerHTML = `
+    <div class="bg-white rounded-2xl border border-slate-200 overflow-x-auto">
+      <table class="w-full text-left text-xs">
+        <thead class="bg-slate-50 text-slate-500 uppercase text-[11px] border-b">
+          <tr><th class="px-4 py-3">No. Faktur</th><th class="px-4 py-3">Tanggal</th><th class="px-4 py-3">Sales</th><th class="px-4 py-3">Pelanggan</th><th class="px-4 py-3">Serial</th><th class="px-4 py-3 text-right">Qty</th><th class="px-4 py-3 text-right">Total Bayar</th><th class="px-4 py-3 text-center">Status</th></tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100">
+          ${db.penjualan.map(p => `
+            <tr class="hover:bg-slate-50">
+              <td class="px-4 py-3 font-mono font-bold text-slate-900">${esc(p.no_faktur)}</td>
+              <td class="px-4 py-3">${esc(p.tanggal)}</td>
+              <td class="px-4 py-3">${esc(p.nama_sales)}</td>
+              <td class="px-4 py-3 font-medium">${esc(p.pelanggan)}</td>
+              <td class="px-4 py-3 font-mono">${esc(p.kode_serial)}</td>
+              <td class="px-4 py-3 text-right">${p.qty}</td>
+              <td class="px-4 py-3 text-right font-bold text-emerald-700">${rp(p.total_bayar)}</td>
+              <td class="px-4 py-3 text-center">${badgeStatus(p.status)}</td>
+            </tr>
+          `).join('')}
+        </tbody>
+      </table>
+    </div>
+  `;
+}
+
+function renderMasuk(el) {
+  el.innerHTML = `
+    <div class="bg-white rounded-2xl border border-slate-200 overflow-x-auto">
+      <table class="w-full text-left text-xs">
+        <thead class="bg-slate-50 text-slate-500 uppercase text-[11px] border-b">
+          <tr><th class="px-4 py-3">Kode Transaksi</th><th class="px-4 py-3">Tanggal</th><th class="px-4 py-3">Distributor</th><th class="px-4 py-3">Serial</th><th class="px-4 py-3 text-right">Qty</th><th class="px-4 py-3">Keterangan</th></tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100">
+          ${db.barang_masuk.map(m => `
+            <tr class="hover:bg-slate-50">
+              <td class="px-4 py-3 font-mono font-bold">${esc(m.kode_transaksi)}</td>
+              <td class="px-4 py-3">${esc(m.tanggal)}</td>
+              <td class="px-4 py-3">${esc(m.distributor)}</td>
+              <td class="px-4 py-3 font-mono">${esc(m.kode_serial)}</td>
+              <td class="px-4 py-3 text-right font-bold text-emerald-700">+${m.qty}</td>
+              <td class="px-4 py-3 text-slate-600">${esc(m.keterangan)}</td>
+            </tr>
+          `).join('')}
+        </tbody>
+      </table>
+    </div>
+  `;
+}
+
+function renderKeluar(el) {
+  el.innerHTML = `
+    <div class="bg-white rounded-2xl border border-slate-200 overflow-x-auto">
+      <table class="w-full text-left text-xs">
+        <thead class="bg-slate-50 text-slate-500 uppercase text-[11px] border-b">
+          <tr><th class="px-4 py-3">Kode Transaksi</th><th class="px-4 py-3">Tanggal</th><th class="px-4 py-3">Tujuan</th><th class="px-4 py-3">Serial</th><th class="px-4 py-3 text-right">Qty</th><th class="px-4 py-3">PIC</th></tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100">
+          ${db.barang_keluar.map(k => `
+            <tr class="hover:bg-slate-50">
+              <td class="px-4 py-3 font-mono font-bold">${esc(k.kode_transaksi)}</td>
+              <td class="px-4 py-3">${esc(k.tanggal)}</td>
+              <td class="px-4 py-3">${esc(k.tujuan)}</td>
+              <td class="px-4 py-3 font-mono">${esc(k.kode_serial)}</td>
+              <td class="px-4 py-3 text-right font-bold text-rose-600">-${k.qty}</td>
+              <td class="px-4 py-3">${esc(k.pic)}</td>
+            </tr>
+          `).join('')}
+        </tbody>
+      </table>
+    </div>
+  `;
+}
+
+function renderPeminjaman(el) {
+  el.innerHTML = `
+    <div class="bg-white rounded-2xl border border-slate-200 overflow-x-auto">
+      <table class="w-full text-left text-xs">
+        <thead class="bg-slate-50 text-slate-500 uppercase text-[11px] border-b">
+          <tr><th class="px-4 py-3">Kode Pinjam</th><th class="px-4 py-3">Tgl Pinjam</th><th class="px-4 py-3">Tgl Kembali</th><th class="px-4 py-3">Peminjam</th><th class="px-4 py-3">Serial</th><th class="px-4 py-3 text-center">Status</th><th class="px-4 py-3 text-center">Aksi</th></tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100">
+          ${db.peminjaman.map(p => `
+            <tr class="hover:bg-slate-50">
+              <td class="px-4 py-3 font-mono font-bold">${esc(p.kode_pinjam)}</td>
+              <td class="px-4 py-3">${esc(p.tanggal_pinjam)}</td>
+              <td class="px-4 py-3">${esc(p.tanggal_kembali || '-')}</td>
+              <td class="px-4 py-3 font-medium">${esc(p.peminjam)}</td>
+              <td class="px-4 py-3 font-mono">${esc(p.kode_serial)}</td>
+              <td class="px-4 py-3 text-center">${badgeStatus(p.status)}</td>
+              <td class="px-4 py-3 text-center">
+                ${p.status !== 'Dikembalikan' ? `<button onclick="returnPinjam('${esc(p.kode_pinjam)}')" class="px-3 py-1 rounded-lg bg-emerald-600 text-white font-semibold">Tandai Kembali</button>` : '<span class="text-slate-400">Selesai</span>'}
+              </td>
+            </tr>
+          `).join('')}
+        </tbody>
+      </table>
+    </div>
+  `;
+}
+function returnPinjam(kode) {
+  const p = db.peminjaman.find(x => x.kode_pinjam === kode);
+  if (!p) return;
+  p.status = 'Dikembalikan';
+  p.tanggal_kembali = new Date().toISOString().slice(0, 10);
+  saveDB(); renderPage(); toast(`Unit ${p.kode_serial} (${kode}) ditandai dikembalikan.`);
+}
+
+function renderLaporan(el) {
+  const grandTotal = db.barang.reduce((a, b) => a + b.stok * b.harga_satuan, 0);
+  el.innerHTML = `
+    <div class="bg-white rounded-2xl border border-slate-200 p-6">
+      <div class="flex items-center justify-between mb-4">
+        <div>
+          <h3 class="font-bold text-slate-900">Laporan Rekapitulasi Stok Opname</h3>
+          <p class="text-xs text-slate-500">Basis data: wwwbaili_inventaris</p>
+        </div>
+        <button onclick="window.print()" class="no-print px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-semibold">Cetak / Simpan PDF</button>
+      </div>
+      <table class="w-full text-left text-xs border-collapse">
+        <thead>
+          <tr class="border-y bg-slate-50 text-[11px] uppercase text-slate-600">
+            <th class="px-3 py-2.5">Serial</th><th class="px-3 py-2.5">Nama Barang</th><th class="px-3 py-2.5 text-right">Stok</th><th class="px-3 py-2.5 text-right">Harga Satuan</th><th class="px-3 py-2.5 text-right">Subtotal Nilai</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100">
+          ${db.barang.map(b => `
+            <tr>
+              <td class="px-3 py-2 font-mono font-semibold">${esc(b.kode_serial)}</td>
+              <td class="px-3 py-2">${esc(b.nama_barang)}</td>
+              <td class="px-3 py-2 text-right">${b.stok}</td>
+              <td class="px-3 py-2 text-right">${rp(b.harga_satuan)}</td>
+              <td class="px-3 py-2 text-right font-semibold">${rp(b.stok * b.harga_satuan)}</td>
+            </tr>
+          `).join('')}
+        </tbody>
+        <tfoot>
+          <tr class="border-t-2 border-slate-300 bg-slate-50 font-extrabold text-slate-900">
+            <td colspan="4" class="px-3 py-3 text-right">TOTAL NILAI ASET</td>
+            <td class="px-3 py-3 text-right text-emerald-700">${rp(grandTotal)}</td>
+          </tr>
+        </tfoot>
+      </table>
+    </div>
+  `;
+}
+
+function renderPengaturan(el) {
+  const moduls = [...new Set(db.role_permissions.map(p => p.nama_modul))];
+  el.innerHTML = `
+    <div class="space-y-6">
+      <div class="bg-white rounded-2xl border border-slate-200 overflow-hidden">
+        <div class="px-5 py-4 border-b border-slate-200 font-bold text-sm text-slate-900">Daftar Pengguna Sistem</div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-xs">
+            <thead class="bg-slate-50 text-slate-500 uppercase text-[11px] border-b">
+              <tr><th class="px-4 py-3">Kode</th><th class="px-4 py-3">Nama Lengkap</th><th class="px-4 py-3">Username</th><th class="px-4 py-3">Role Akses</th><th class="px-4 py-3">Aktivitas Terakhir</th><th class="px-4 py-3 text-center">Status</th><th class="px-4 py-3 text-center">Aksi</th></tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100">
+              ${db.users.map(u => `
+                <tr>
+                  <td class="px-4 py-3 font-mono text-slate-500">${esc(u.kode_user)}</td>
+                  <td class="px-4 py-3 font-bold">${esc(u.nama_lengkap)}</td>
+                  <td class="px-4 py-3 font-mono">${esc(u.username)}</td>
+                  <td class="px-4 py-3 font-semibold text-blue-700">${esc(u.level_akses)}</td>
+                  <td class="px-4 py-3 text-slate-500">${esc(u.aktivitas_terakhir)}</td>
+                  <td class="px-4 py-3 text-center">${badgeStatus(u.status)}</td>
+                  <td class="px-4 py-3 text-center">
+                    ${u.kode_user !== 'USR-01' ? `<button onclick="toggleUser('${esc(u.kode_user)}')" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 font-semibold">Ubah Status</button>` : '<span class="text-slate-400">Utama</span>'}
+                  </td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-2xl border border-slate-200 overflow-hidden">
+        <div class="px-5 py-4 border-b border-slate-200 font-bold text-sm text-slate-900">Matriks Hak Akses Role</div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-xs">
+            <thead class="bg-slate-50 text-slate-500 uppercase text-[11px] border-b">
+              <tr>
+                <th class="px-4 py-3">Modul</th>
+                ${db.roles.map(r => `<th class="px-4 py-3 text-center">${esc(r.nama_role)}</th>`).join('')}
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100">
+              ${moduls.map(mod => `
+                <tr>
+                  <td class="px-4 py-3 font-medium">${esc(mod)}</td>
+                  ${db.roles.map(r => {
+                    const perm = db.role_permissions.find(p => p.nama_modul === mod && p.nama_role === r.nama_role);
+                    const on = perm && Number(perm.is_allowed) === 1;
+                    return `<td class="px-4 py-3 text-center">
+                      <button onclick="togglePerm(${perm?.id_permission || 0})" class="px-3 py-1 rounded-full text-[11px] font-bold ${on ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-400'}">
+                        ${on ? 'Diizinkan' : 'Ditolak'}
+                      </button>
+                    </td>`;
+                  }).join('')}
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  `;
+}
+function toggleUser(kode) {
+  const u = db.users.find(x => x.kode_user === kode);
+  if (!u) return;
+  u.status = u.status === 'Aktif' ? 'Nonaktif' : 'Aktif';
+  saveDB(); renderPage(); toast(`Status ${u.username} diubah menjadi ${u.status}.`);
+}
+function togglePerm(id) {
+  const p = db.role_permissions.find(x => x.id_permission === id);
+  if (!p) return;
+  p.is_allowed = Number(p.is_allowed) === 1 ? 0 : 1;
+  saveDB(); renderPage();
+}
+
+function boot() {
+  const sess = getSession();
+  if (!sess) {
+    document.getElementById('login-view').classList.remove('hidden');
+    document.getElementById('app-view').classList.add('hidden');
+    return;
+  }
+  document.getElementById('login-view').classList.add('hidden');
+  document.getElementById('app-view').classList.remove('hidden');
+  document.getElementById('sidebar-user-name').textContent = sess.nama_lengkap;
+  document.getElementById('sidebar-user-role').textContent = sess.level_akses;
+  renderSidebar();
+  renderPage();
+}
+boot();
+</script>
+</body>
+</html>
